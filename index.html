@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Adaptive Strength Engine</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel2: #0f0f12;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --muted2: #71717a;
+      --accent: #f4f4f5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(82,82,91,.35), transparent 32%),
+        radial-gradient(circle at 80% 10%, rgba(39,39,42,.55), transparent 30%),
+        linear-gradient(180deg, #0b0b0e 0%, #050506 100%);
+      color: var(--text);
+      padding: 28px;
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+      color: var(--muted2);
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 6vw, 56px);
+      line-height: 1;
+      letter-spacing: -0.045em;
+    }
+    .sub {
+      margin: 16px 0 28px;
+      color: var(--muted);
+      max-width: 720px;
+      line-height: 1.55;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 24px;
+    }
+    @media (max-width: 850px) {
+      .grid { grid-template-columns: 1fr; }
+      body { padding: 18px; }
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(24,24,27,.86), rgba(12,12,14,.86));
+      border: 1px solid rgba(63,63,70,.9);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 18px 70px rgba(0,0,0,.35);
+      backdrop-filter: blur(10px);
+    }
+    .card h2 {
+      margin: 0 0 18px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field { margin-bottom: 15px; }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--panel2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 12px;
+      outline: none;
+      font-size: 15px;
+    }
+    input:focus, select:focus { border-color: #52525b; }
+    .toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .toggle button {
+      background: var(--panel2);
+      color: var(--muted);
+      border: 0;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .toggle button.active {
+      background: var(--accent);
+      color: #09090b;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted2);
+      margin-top: 7px;
+      line-height: 1.45;
+    }
+    .result {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .smallcap {
+      font-size: 11px;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: var(--muted2);
+    }
+    .next {
+      font-size: 42px;
+      font-weight: 700;
+      margin: 5px 0 2px;
+      letter-spacing: -.04em;
+    }
+    .action {
+      font-size: 15px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    details {
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 12px;
+      margin-top: 10px;
+      background: rgba(24,24,27,.45);
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    details p {
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 10px 0 0;
+      font-size: 14px;
+    }
+    .logic {
+      margin-top: 20px;
+    }
+    .logic-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .row, .logic-grid { grid-template-columns: 1fr; }
+      .next { font-size: 34px; }
+    }
+    .logic-box {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 13px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .logic-box strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .hero-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 22px 0 28px;
+    }
+    @media (max-width: 750px) { .hero-row { grid-template-columns: 1fr; } }
+    .hero-pill {
+      border: 1px solid rgba(63,63,70,.9);
+      background: rgba(15,15,18,.72);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .hero-pill strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .hero-pill span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .ad-card {
+      border: 1px solid rgba(244,244,245,.18);
+      background: linear-gradient(135deg, rgba(244,244,245,.10), rgba(24,24,27,.45));
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .ad-card .tag {
+      color: var(--muted2);
+      text-transform: uppercase;
+      letter-spacing: .18em;
+      font-size: 10px;
+      margin-bottom: 8px;
+    }
+    .ad-card h3 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+    .ad-card p {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 0;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(244,244,245,.16);
+      background: rgba(244,244,245,.06);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      margin-top: 12px;
+    }
+
+    .footer {
+      margin-top: 22px;
+      color: var(--muted2);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow">Prototype</div>
+    <h1>Adaptive Strength Engine</h1>
+    <p class="sub">
+      Autoregulated next-session recommendations for squat, bench, deadlift, and close variations.
+      Enter your last set and the engine returns a practical load adjustment.
+    </p>
+
+    <div class="hero-row">
+      <div class="hero-pill"><strong>RPE-based</strong><span>Uses effort, reps, and execution quality to decide the next load.</span></div>
+      <div class="hero-pill"><strong>Form-aware</strong><span>Major breakdown blocks progression; minor issues are handled with nuance.</span></div>
+      <div class="hero-pill"><strong>Gym-ready</strong><span>Rounds to practical plate jumps and flags microload situations.</span></div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Inputs</h2>
+
+        <div class="toggle">
+          <button id="lbBtn" class="active" onclick="setUnit('lb')">lb</button>
+          <button id="kgBtn" onclick="setUnit('kg')">kg</button>
+        </div>
+
+        <div class="row">
+          <div class="field full">
+            <label for="lift">Lift</label>
+            <select id="lift" onchange="updateBreakdowns(); calculate();">
+              <option value="squat">Squat</option>
+              <option value="bench">Bench</option>
+              <option value="deadlift">Deadlift</option>
+            </select>
+            <div id="variationHint" class="hint"></div>
+          </div>
+
+          <div class="field">
+            <label for="weight">Weight</label>
+            <input id="weight" type="number" value="315" oninput="calculate()" />
+          </div>
+
+          <div class="field">
+            <label for="rpe">RPE</label>
+            <input id="rpe" type="number" step="0.5" min="1" max="10" value="8" oninput="calculate()" />
+          </div>
+
+          <div class="field">
+            <label for="target">Target reps</label>
+            <input id="target" type="number" value="5" oninput="calculate()" />
+          </div>
+
+          <div class="field">
+            <label for="actual">Actual reps</label>
+            <input id="actual" type="number" value="5" oninput="calculate()" />
+          </div>
+
+          <div class="field full">
+            <label for="form">Form breakdown</label>
+            <select id="form" onchange="toggleBreakdown(); calculate();">
+              <option value="none">None</option>
+              <option value="minor">Minor — small issue, rep still mostly intact</option>
+              <option value="major">Major — significant breakdown</option>
+            </select>
+          </div>
+
+          <div class="field full" id="breakdownWrap" style="display:none;">
+            <label for="breakdown">Specific breakdown</label>
+            <select id="breakdown" onchange="calculate()"></select>
+            <div class="hint">Examples are not exhaustive. Choose the closest match.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="ad-card">
+          <div class="tag">Training decision engine</div>
+          <h3>Stop guessing your next top set.</h3>
+          <p>Built for lifters who autoregulate, track effort, and care about clean progression.</p>
+        </div>
+        <h2>Recommendation</h2>
+        <div class="result">
+          <div class="smallcap">Next session</div>
+          <div id="next" class="next">315 lb</div>
+          <div id="action" class="action">Hold (0.0%)</div>
+
+          <details open>
+            <summary>Why</summary>
+            <p id="why">Current performance supports holding load steady and repeating the same weight next session.</p>
+          </details>
+
+          <details id="technicalBox" open style="display:none;">
+            <summary>Technical note</summary>
+            <p id="technical"></p>
+          </details>
+
+          <details id="volumeBox" open style="display:none;">
+            <summary>Volume adjustment</summary>
+            <p id="volume"></p>
+          </details>
+
+          <details id="fatigueBox" open style="display:none;">
+            <summary>Fatigue note</summary>
+            <p id="fatigue"></p>
+          </details>
+
+          <details id="conflictBox" open style="display:none;">
+            <summary>Conflict note</summary>
+            <p>Hold weight and retry. If the same mismatch happens again, drop 2–3% and add volume.</p>
+          </details>
+
+          <details id="microloadBox" open style="display:none;">
+            <summary>Rounding note</summary>
+            <p id="microload"></p>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <section class="card logic">
+      <h2>Logic summary</h2>
+      <div class="logic-grid">
+        <div class="logic-box"><strong>RPE base</strong>6 → +5% · 7 → +4.5% · 7.5–8 → +2% · 8.5–9 → 0%</div>
+        <div class="logic-box"><strong>Rep modifier</strong>Beat target → +2% · hit target → 0% · miss by 1 → −2% · miss by 2+ → −6%</div>
+        <div class="logic-box"><strong>Rounding</strong>Increases round down. Decreases round up. No change stays fixed.</div>
+        <div class="logic-box"><strong>Rep range</strong>Actual reps determine low-rep vs moderate/high-rep behavior.</div>
+      </div>
+      <div class="badge">Prototype v1 · logic locked for testing</div>
+      <p class="footer">
+        This prototype is a decision-support tool, not medical advice or a substitute for qualified coaching.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const lifts = {
+      squat: {
+        label: "Squat",
+        variations: ["High Bar", "Low Bar", "Pause", "Tempo", "Front Squat"],
+        breakdowns: ["hip shoot", "back rounding", "knee cave / instability", "other"]
+      },
+      bench: {
+        label: "Bench",
+        variations: ["Larsen", "Spoto", "Close Grip", "Wide Grip", "Pause", "Tempo"],
+        breakdowns: ["wrist extension", "elbow flare", "bar path instability", "other"]
+      },
+      deadlift: {
+        label: "Deadlift",
+        variations: ["Paused", "Block Pull", "Deficit"],
+        breakdowns: ["slack pull / poor setup", "loss of brace", "back rounding", "other"]
+      }
+    };
+
+    let unit = "lb";
+
+    function setUnit(nextUnit) {
+      unit = nextUnit;
+      document.getElementById("lbBtn").classList.toggle("active", unit === "lb");
+      document.getElementById("kgBtn").classList.toggle("active", unit === "kg");
+      calculate();
+    }
+
+    function updateBreakdowns() {
+      const lift = document.getElementById("lift").value;
+      document.getElementById("variationHint").textContent =
+        "Includes close variations: " + lifts[lift].variations.join(", ");
+
+      const breakdown = document.getElementById("breakdown");
+      breakdown.innerHTML = "";
+      lifts[lift].breakdowns.forEach(b => {
+        const option = document.createElement("option");
+        option.value = b;
+        option.textContent = b;
+        breakdown.appendChild(option);
+      });
+      toggleBreakdown();
+    }
+
+    function toggleBreakdown() {
+      const form = document.getElementById("form").value;
+      document.getElementById("breakdownWrap").style.display = form === "none" ? "none" : "block";
+    }
+
+    function severityWeight(breakdown) {
+      const high = ["back rounding", "elbow flare", "loss of brace"];
+      const low = ["wrist extension", "slack pull / poor setup"];
+      if (high.includes(breakdown)) return 1.3;
+      if (low.includes(breakdown)) return 0.8;
+      return 1;
+    }
+
+    function basePctFromRPE(rpe) {
+      if (rpe <= 6) return 0.05;
+      if (rpe <= 7) return 0.045;
+      if (rpe <= 8) return 0.02;
+      if (rpe <= 9) return 0;
+      return 0;
+    }
+
+    function repModifier(actual, target) {
+      if (actual > target) return 0.02;
+      if (actual === target) return 0;
+      if (actual === target - 1) return -0.02;
+      return -0.06;
+    }
+
+    function roundForGym(weight, direction, lift) {
+      let inc = 5;
+      if (unit === "kg") {
+        inc = lift === "bench" ? 1.25 : 2.5;
+      }
+
+      const rounded = direction === "down"
+        ? Math.floor(weight / inc) * inc
+        : Math.ceil(weight / inc) * inc;
+
+      return Number(rounded.toFixed(2));
+    }
+
+    function pctText(pct) {
+      return (pct > 0 ? "+" : "") + (pct * 100).toFixed(1) + "%";
+    }
+
+    function calculate() {
+      const lift = document.getElementById("lift").value;
+      const w = Number(document.getElementById("weight").value);
+      const t = Number(document.getElementById("target").value);
+      const a = Number(document.getElementById("actual").value);
+      const rpe = Number(document.getElementById("rpe").value);
+      const form = document.getElementById("form").value;
+      const breakdown = form === "none" ? "" : document.getElementById("breakdown").value;
+
+      let pct = basePctFromRPE(rpe) + repModifier(a, t);
+      let volume = false;
+      let conflict = false;
+      let techniqueMonitor = false;
+      let fatigueNote = "";
+
+      const sev = severityWeight(breakdown);
+      const lowRep = a <= 3;
+
+      // RPE 10 hard cap
+      if (rpe >= 10) {
+        if (form === "none") pct = 0;
+        else if (form === "minor") pct = -0.02;
+        else { pct = -0.04; volume = true; }
+      }
+
+      // Low-rep logic based on actual reps
+      if (lowRep && rpe < 10) {
+        pct = Math.min(pct, 0.025);
+
+        if (form === "minor") pct = Math.min(pct, 0.01);
+        if (form === "major") { pct = -0.06 * sev; volume = true; }
+
+        if (rpe >= 9.5) {
+          if (form === "none" && a > t) {
+            pct = 0.015;
+            fatigueNote = "Overshooting target reps at a very high RPE increases fatigue and may impact next-session performance.";
+          } else if (form === "minor") {
+            pct = 0;
+          } else {
+            pct = -0.03 * sev;
+            volume = true;
+          }
+        }
+      }
+
+      // Strong overshoot with only minor breakdown
+      if (form === "minor" && a >= t + 2 && rpe <= 9) {
+        pct = Math.max(pct, 0.02);
+        techniqueMonitor = true;
+      }
+
+      // Major fail override for 4+ actual reps
+      if (!lowRep && a <= t - 2 && form === "major") {
+        pct = -0.05;
+        volume = true;
+      }
+
+      // Conflict: low RPE + no breakdown + big miss
+      if (rpe <= 7 && form === "none" && a <= t - 2) {
+        pct = 0;
+        conflict = true;
+        volume = false;
+      }
+
+      // Hard override: major breakdown always prevents progression.
+      // This must happen after normal RPE/rep logic so the output and technical note do not conflict.
+      if (!conflict && form === "major") {
+        volume = true;
+        if (a === 1) pct = -0.06;
+        else if (a <= 3) pct = -0.04;
+        else pct = -0.05;
+      }
+
+      // Default fixed drops if negative, unless conflict
+      if (!conflict && pct < 0) {
+        if (a === 1) pct = -0.06;
+        else if (a <= 3) pct = -0.04;
+        else pct = -0.05;
+      }
+
+      if (a <= t - 2 && !conflict) volume = true;
+
+      const raw = w * (1 + pct);
+      let next = pct > 0 ? roundForGym(raw, "down", lift) : pct < 0 ? roundForGym(raw, "up", lift) : w;
+
+      let action = pct > 0 ? "Increase" : pct < 0 ? "Decrease" : "Hold";
+      let microloadNote = "";
+
+      // If rounding erases a small increase, do not falsely display an increase.
+      if (pct > 0 && next <= w) {
+        next = w;
+        action = "Hold";
+        microloadNote = `The engine calculated a small potential increase (${pctText(pct)}), but it rounds back to the current load with standard plates. Hold weight, or microload if smaller plates are available.`;
+      }
+
+      // If rounding erases a small decrease, keep the recommendation honest.
+      if (pct < 0 && next >= w) {
+        next = w;
+        action = "Hold";
+        microloadNote = `The engine calculated a small potential decrease (${pctText(pct)}), but it rounds back to the current load with standard plates. Hold weight, or reduce slightly if smaller plates are available.`;
+      }
+      let why = "Current performance supports holding load steady and repeating the same weight next session.";
+
+      if (conflict) {
+        why = "Performance and effort inputs conflict. This usually points to an RPE misread, a miscue, or unlogged minor breakdown.";
+      } else if (pct > 0) {
+        why = a > t
+          ? "You exceeded your target reps at a manageable enough effort to justify progression."
+          : "You met the performance target with enough room to move load up conservatively.";
+      } else if (pct < 0) {
+        why = "Current performance suggests load should come down to restore cleaner, more sustainable training.";
+      }
+
+      let technical = "";
+      if (form === "minor") {
+        technical = techniqueMonitor
+          ? "Minor breakdown was present, but performance still supports progression. Monitor technique closely as load rises."
+          : "Minor breakdown was present. Prioritize cleaner execution next session.";
+      } else if (form === "major") {
+        technical = "Significant breakdown occurred. Load has been reduced to restore consistency and control.";
+      }
+
+      let volumeNote = "";
+      if (volume) {
+        if (a === 1) volumeNote = "Add 2–3 total reps next session using back-off work at a reduced load.";
+        else if (a <= 3) volumeNote = "Increase total volume by 2–4 reps next session, with a maximum of 2 sets added and 2 reps added per set.";
+        else volumeNote = "Increase total volume by 2–5 reps next session, with a maximum of 2 sets added and 2 reps added per set.";
+      }
+
+      if (rpe >= 9.5 && !conflict && !fatigueNote) {
+        fatigueNote = "This set was performed at a very high effort. Expect fatigue carryover that may affect next-session performance.";
+      }
+
+      document.getElementById("next").textContent = `${next} ${unit}`;
+      document.getElementById("action").textContent = `${action} (${pctText(pct)})`;
+      document.getElementById("why").textContent = why;
+
+      const techBox = document.getElementById("technicalBox");
+      techBox.style.display = technical ? "block" : "none";
+      document.getElementById("technical").textContent = technical;
+
+      const volBox = document.getElementById("volumeBox");
+      volBox.style.display = volumeNote ? "block" : "none";
+      document.getElementById("volume").textContent = volumeNote;
+
+      const fatigueBox = document.getElementById("fatigueBox");
+      fatigueBox.style.display = fatigueNote ? "block" : "none";
+      document.getElementById("fatigue").textContent = fatigueNote;
+
+      document.getElementById("conflictBox").style.display = conflict ? "block" : "none";
+
+      const microBox = document.getElementById("microloadBox");
+      microBox.style.display = microloadNote ? "block" : "none";
+      document.getElementById("microload").textContent = microloadNote;
+    }
+
+    updateBreakdowns();
+    calculate();
+  </script>
+</body>
+</html>
